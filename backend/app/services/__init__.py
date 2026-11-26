@@ -24,6 +24,9 @@ from app.services.sample_qc import SampleQcService
 from app.services.delivery_receipt import DeliveryReceiptService
 from app.services.archive_shelf import ArchiveShelfService
 from app.services.media_audit import MediaAuditService
+from app.services.shift_takeover import ShiftTakeoverService
+from app.services.takeover_segment import TakeoverSegmentService
+from app.services.takeover_receipt import TakeoverReceiptService
 
 SERVICES: dict[str, BaseModuleService] = {
     "media_source": MediaSourceService(),
@@ -48,6 +51,9 @@ SERVICES: dict[str, BaseModuleService] = {
     "delivery_receipt": DeliveryReceiptService(),
     "archive_shelf": ArchiveShelfService(),
     "media_audit": MediaAuditService(),
+    "shift_takeover": ShiftTakeoverService(),
+    "takeover_segment": TakeoverSegmentService(),
+    "takeover_receipt": TakeoverReceiptService(),
 }
 
 

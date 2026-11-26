@@ -1,12 +1,19 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import Overview from '@/views/Overview.vue'
+import TakeoverView from '@/views/TakeoverView.vue'
 import WorkbenchView from '@/views/WorkbenchView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'overview', component: Overview },
+    // 接班单是分段交接的专用页面，必须先于通用模块路由匹配。
+    {
+      path: '/shift_takeover',
+      name: 'shift-takeover',
+      component: TakeoverView,
+    },
     { path: '/:moduleKey', name: 'module', component: WorkbenchView, props: true },
   ],
 })

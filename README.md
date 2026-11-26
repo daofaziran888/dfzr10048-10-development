@@ -72,6 +72,35 @@ npm run dev
 | 交付回执 | `delivery_receipt` | 回执记录 | 回执编号、关联字幕包、接收方标识 |
 | 归档架位 | `archive_shelf` | 归档条目 | 归档编号、关联媒体源、架位标识 |
 | 采集审计 | `media_audit` | 审计条目 | 审计编号、关联对象、操作类型 |
+| 分段接班 | `shift_takeover` | 接班单 | 接班单编号、关联任务、关联版本、已完成音轨毫秒、接班权限 |
+| 接班分段 | `takeover_segment` | 接班分段 | 分段编号、关联接班单、归属班次、执行轮次、原片标识、声道号 |
+| 接班回执 | `takeover_receipt` | 接班回执 | 回执编号、关联分段、提交班次、执行轮次、采纳结论 |
+
+## 分段接班
+
+值班换班不再只能整单交接，可以按已完成音轨进度只移交还没写完的后半段：
+
+1. `shift_takeover` 接班单记录转出/接手班次与「已完成音轨毫秒」，只有持有
+   `接班编辑` 权限的人能认领，认领后后半段的执行轮次换成接手班次的轮次，
+   原轮次记入「移交前轮次」并停止写入。
+2. 同一分段同一时间只保留一个执行轮次；已确认分段不再接受第二次写入，
+   同一原片的另一声道也不能抵扣本分段（按原片标识 + 声道号校验）。
+3. 回执由服务端判定结论：迟到回执、声道不符、非归属班次、重复写入都会留痕，
+   只有「已采纳」才把分段登记到版本实际采用范围（`transcript_version.采用分段`）。
+4. 两班重开任务时可以看任务交接视图：哪些班次还能提交、已到文字是否被采纳；
+   版本页可以按版本编号核对每个分段的正文来源与实际落点执行轮次。
+
+接口：
+
+- `GET /api/takeover/tasks/{task_id}` 任务交接视图（两班各自归属 + 提交权）；
+- `GET /api/takeover/tickets/{ticket_code}` 接班单详情（转出/接手分开列出）；
+- `POST /api/takeover/tickets/{ticket_code}/claim` 按接班权限认领；
+- `POST /api/takeover/tickets/{ticket_code}/receipts` 提交分段回执；
+- `GET /api/takeover/versions/{version_code}/source` 版本正文来源；
+- `GET /api/takeover/segments?ticket=&shift=` 按接班单或班次查询分段归属。
+
+前端专用页面 `frontend/src/views/TakeoverView.vue`（`/shift_takeover`）承载
+接班流程，转写版本页也内嵌同一套正文来源核对表。
 
 ## 约定
 

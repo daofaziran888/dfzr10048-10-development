@@ -70,6 +70,21 @@
       </tbody>
     </table>
 
+    <section v-if="isVersionModule" class="takeover-panel" data-testid="version-source-panel">
+      <div class="takeover-head">
+        <label>
+          <span>版本编号</span>
+          <input v-model="sourceVersion" data-testid="source-version" placeholder="如 TRSV-0004" />
+        </label>
+        <button class="btn primary" data-testid="load-source" type="button" @click="loadSource">核对正文来源</button>
+        <button class="btn" type="button" data-testid="goto-takeover" @click="gotoTakeover">
+          用接班单续办
+        </button>
+        <span v-if="sourceError" class="error-text">{{ sourceError }}</span>
+      </div>
+      <VersionSourceTable v-if="source" :rows="source.采用分段" />
+    </section>
+
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
@@ -95,6 +110,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
   createEntry,
@@ -103,9 +119,13 @@ import {
   moduleMeta,
   runAction as applyAction,
 } from '@/api/backend-service'
+import { getVersionSource } from '@/api/takeover'
+import type { VersionSource } from '@/api/takeover'
+import VersionSourceTable from '@/components/VersionSourceTable.vue'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
+const router = useRouter()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
@@ -188,4 +208,35 @@ async function reload() {
 }
 
 onMounted(reload)
+
+const isVersionModule = computed(() => meta.key === 'transcript_version')
+const sourceVersion = ref('')
+const source = ref<VersionSource | null>(null)
+const sourceError = ref('')
+
+async function loadSource() {
+  sourceError.value = ''
+  const code = sourceVersion.value.trim()
+  if (!code) {
+    sourceError.value = '请先填写版本编号'
+    return
+  }
+  try {
+    source.value = await getVersionSource(code)
+  } catch (error) {
+    source.value = null
+    sourceError.value = error instanceof Error ? error.message : '正文来源读取失败'
+  }
+}
+
+function gotoTakeover() {
+  const target = source.value?.关联任务
+  void router.push({
+    path: '/shift_takeover',
+    query: {
+      ...(target ? { task: target } : {}),
+      ...(sourceVersion.value.trim() ? { version: sourceVersion.value.trim() } : {}),
+    },
+  })
+}
 </script>
